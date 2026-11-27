@@ -1,0 +1,59 @@
+[project]
+name = "api-contract-tests-py"
+version = "1.0.0"
+description = "API contract testing in Python: Requests + pytest over real HTTP, JSON Schema and Pydantic contracts, Schemathesis, and a live check against GitHub's published OpenAPI spec."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Lana Begunova" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "pydantic==2.14.4",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "allure-pytest==2.16.2",
+    "jsonschema==4.26.0",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "requests==2.34.2",
+    "ruff==0.17.6",
+    "schemathesis==4.34.3",
+    "types-jsonschema==4.26.0.20261006",
+    "types-requests==2.33.0.20261030",
+    "urllib3==2.8.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# --strict-markers: a typo like @pytest.mark.smok fails instead of silently doing nothing.
+# Live tests call a real third-party API, so they only run when asked for (-m live).
+addopts = ["--strict-markers", "-ra", "-m", "not live"]
+markers = [
+    "smoke: a few fast checks that the API is up and its main paths work",
+    "contract: responses are checked against the OpenAPI document and consumer models",
+    "live: calls a real third-party API over the internet",
+]
+xfail_strict = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PT", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# The matrices are tables: one row per line reads better than wrapped rows.
+"tests/api/test_*_matrix.py" = ["E501"]
+"tests/unit/test_openapi_contract.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]

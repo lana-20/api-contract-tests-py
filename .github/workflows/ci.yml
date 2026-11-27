@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Weekly, so the live GitHub contract check notices drift even when this repo is quiet.
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1" # fail if uv.lock is out of date instead of silently re-resolving
+
+jobs:
+  lint:
+    name: Lint and type-check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app tests
+
+  smoke:
+    name: curl smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: uv sync
+      - name: Start the API
+        run: uv run uvicorn app.main:app --port 8000 > uvicorn.log 2>&1 &
+      - name: Wait until it answers (bounded retries, no fixed sleep)
+        run: curl -sS --retry 30 --retry-connrefused --retry-delay 1 --max-time 60 -o /dev/null http://127.0.0.1:8000/health
+      - run: scripts/smoke.sh http://127.0.0.1:8000
+      - if: failure()
+        run: cat uvicorn.log
+
+  tests:
+    name: pytest (${{ matrix.layer.name }})
+    needs: smoke # don't spend time on the full suite if the smoke test already failed
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        layer:
+          - { name: unit, args: "tests/unit" }
+          - { name: requests-api, args: "tests/api" }
+          - { name: schemathesis, args: "tests/schemathesis" }
+          - { name: live-github, args: "tests/live -m live" }
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: uv sync
+      - name: Cache GitHub's OpenAPI description (pinned commit, ~14 MB)
+        if: matrix.layer.name == 'live-github'
+        uses: actions/cache@v6.1.0
+        with:
+          path: .cache
+          key: github-openapi-${{ hashFiles('tests/live/test_github_contract.py') }}
+      - run: uv run pytest ${{ matrix.layer.args }} --alluredir=allure-results
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-results-${{ matrix.layer.name }}
+          path: allure-results
+          retention-days: 7
+
+  report:
+    name: Build report site
+    needs: [lint, tests]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+      - run: uv sync
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+      - name: Allure report
+        run: npx --yes allure@3.33.0 generate allure-results --output site/allure --report-name "api-contract-tests-py"
+      - name: Static Swagger UI of the spec
+        run: uv run python scripts/export_openapi.py site/swagger/openapi.json
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: report
+    if: always() && needs.report.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

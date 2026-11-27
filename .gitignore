@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.cache/
+allure-results/
+allure-report/
+site/allure/
+site/swagger/openapi.json
