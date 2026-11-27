@@ -191,6 +191,7 @@ def create_app(store: Store | None = None) -> FastAPI:
     def update_contact(me: Me, db: Db, contact_id: str, body: ContactUpdate) -> Contact:
         """Change some fields of a contact."""
         changes = body.model_dump(exclude_unset=True)
+        # The schema publishes minProperties: 1, but Pydantic does not enforce it, so check here.
         if not changes:
             raise problems.validation([FieldError(pointer="", detail="must have at least one property")])
         contact = find_contact(db, me, contact_id)

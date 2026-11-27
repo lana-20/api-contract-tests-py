@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from tests.support.client import ContactsClient
+from tests.support.client import ClientFactory, ContactsClient
 from tests.support.contracts import ContactOut, ContactPageOut, MessageOut
 from tests.support.openapi_contract import OpenApiContract
 
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.contract
 
 
 @pytest.mark.smoke
-def test_health_needs_no_token(client_as: Any, contract: OpenApiContract) -> None:
+def test_health_needs_no_token(client_as: ClientFactory, contract: OpenApiContract) -> None:
     response = client_as(None).request("GET", "/health")
 
     assert response.status_code == 200

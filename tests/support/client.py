@@ -4,6 +4,7 @@ Tests use it instead of raw ``requests.get(...)`` calls so that the base URL,
 the auth header, timeouts and retries are set in one place.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import requests
@@ -79,3 +80,7 @@ class ContactsClient(ApiClient):
     def send_message(self, contact_id: str, body: str, idempotency_key: str | None) -> Response:
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key is not None else {}
         return self.request("POST", f"/contacts/{contact_id}/messages", json={"body": body}, headers=headers)
+
+
+# The type of the `client_as` fixture: token (or None) -> client.
+ClientFactory = Callable[[str | None], ContactsClient]

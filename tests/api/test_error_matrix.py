@@ -7,7 +7,7 @@ import pytest
 
 from app.store import Tokens
 from tests.conftest import LiveServer
-from tests.support.client import ContactsClient
+from tests.support.client import ClientFactory, ContactsClient
 from tests.support.contracts import ProblemOut
 from tests.support.openapi_contract import OpenApiContract
 
@@ -64,7 +64,7 @@ def test_error_responses(
         contract.assert_conforms(response)
 
 
-def test_authentication_is_checked_before_validation(client_as: Any) -> None:
+def test_authentication_is_checked_before_validation(client_as: ClientFactory) -> None:
     """An anonymous caller must not learn the request schema from validation errors."""
     response = client_as(None).request("POST", "/contacts", json={"name": 42})
 

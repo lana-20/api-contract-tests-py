@@ -10,6 +10,7 @@ from typing import Any, NamedTuple
 import pytest
 
 from app.store import Tokens
+from tests.support.client import ClientFactory
 from tests.support.contracts import ProblemOut
 from tests.support.openapi_contract import OpenApiContract
 
@@ -58,7 +59,7 @@ def send(client: Any, op: Op, authorization: str | None) -> Any:
 @pytest.mark.parametrize("op", OPERATIONS, ids=lambda op: op.operation_id)
 @pytest.mark.parametrize(("authorization", "challenge"), BAD_CREDENTIALS)
 def test_bad_credentials_get_401(
-    client_as: Any, contract: OpenApiContract, op: Op, authorization: str | None, challenge: str
+    client_as: ClientFactory, contract: OpenApiContract, op: Op, authorization: str | None, challenge: str
 ) -> None:
     response = send(client_as(None), op, authorization)
 
@@ -69,7 +70,7 @@ def test_bad_credentials_get_401(
 
 
 @pytest.mark.parametrize("op", OPERATIONS, ids=lambda op: op.operation_id)
-def test_missing_scope_gets_403_naming_the_scope(client_as: Any, contract: OpenApiContract, op: Op) -> None:
+def test_missing_scope_gets_403_naming_the_scope(client_as: ClientFactory, contract: OpenApiContract, op: Op) -> None:
     response = send(client_as(None), op, f"Bearer {Tokens.ALICE_NO_SCOPES}")
 
     assert response.status_code == 403
@@ -78,14 +79,14 @@ def test_missing_scope_gets_403_naming_the_scope(client_as: Any, contract: OpenA
 
 
 @pytest.mark.parametrize("op", OPERATIONS, ids=lambda op: op.operation_id)
-def test_read_only_token_can_only_read(client_as: Any, op: Op) -> None:
+def test_read_only_token_can_only_read(client_as: ClientFactory, op: Op) -> None:
     response = send(client_as(None), op, f"Bearer {Tokens.ALICE_READ_ONLY}")
 
     assert response.status_code == (op.success if op.scope == "contacts:read" else 403)
 
 
 @pytest.mark.parametrize("op", OPERATIONS, ids=lambda op: op.operation_id)
-def test_full_token_succeeds_and_scheme_is_case_insensitive(client_as: Any, op: Op) -> None:
+def test_full_token_succeeds_and_scheme_is_case_insensitive(client_as: ClientFactory, op: Op) -> None:
     response = send(client_as(None), op, f"bearer {Tokens.ALICE}")
 
     assert response.status_code == op.success

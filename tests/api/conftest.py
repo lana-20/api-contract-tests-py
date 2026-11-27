@@ -7,7 +7,7 @@ import pytest
 
 from app.store import Tokens
 from tests.conftest import LiveServer
-from tests.support.client import ContactsClient
+from tests.support.client import ClientFactory, ContactsClient
 
 
 @pytest.fixture(autouse=True)
@@ -17,13 +17,7 @@ def fresh_data(live_server: LiveServer) -> None:
 
 
 @pytest.fixture
-def tokens() -> type[Tokens]:
-    """The seeded tokens, by role, so tests read as `tokens.ALICE_READ_ONLY`."""
-    return Tokens
-
-
-@pytest.fixture
-def client_as(live_server: LiveServer, make_client: Callable[..., Any]) -> Callable[[str | None], ContactsClient]:
+def client_as(live_server: LiveServer, make_client: Callable[..., Any]) -> ClientFactory:
     """Factory for a client authenticated with any token (or none)."""
 
     def factory(token: str | None) -> ContactsClient:
@@ -34,7 +28,7 @@ def client_as(live_server: LiveServer, make_client: Callable[..., Any]) -> Calla
 
 
 @pytest.fixture
-def api(client_as: Callable[[str | None], ContactsClient]) -> ContactsClient:
+def api(client_as: ClientFactory) -> ContactsClient:
     """The usual caller: alice, with every scope."""
     return client_as(Tokens.ALICE)
 
