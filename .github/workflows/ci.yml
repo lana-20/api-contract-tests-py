@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync
       - name: Start the API
         run: uv run uvicorn app.main:app --port 8000 > uvicorn.log 2>&1 &
@@ -60,7 +60,7 @@ jobs:
           - { name: live-github, args: "tests/live -m live" }
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync
       - name: Cache GitHub's OpenAPI description (pinned commit, ~14 MB)
         if: matrix.layer.name == 'live-github'
@@ -83,8 +83,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.0
-      - uses: actions/setup-node@v7.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
       - run: uv sync
