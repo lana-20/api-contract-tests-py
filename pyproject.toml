@@ -7,23 +7,23 @@ license = "MIT"
 authors = [{ name = "Lana Begunova" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi==0.165.0",
+    "fastapi==0.168.4",
     "pydantic==2.14.4",
-    "uvicorn==0.54.0",
+    "uvicorn==0.58.0",
 ]
 
 [dependency-groups]
 dev = [
     "allure-pytest==2.16.2",
     "jsonschema==4.26.0",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pytest==9.2.0",
     "requests==2.34.2",
-    "ruff==0.17.6",
-    "schemathesis==4.34.3",
-    "types-jsonschema==4.26.0.20261006",
+    "ruff==0.17.8",
+    "schemathesis==4.36.5",
+    "types-jsonschema==4.26.0.20261220",
     "types-requests==2.33.0.20261030",
-    "urllib3==2.8.0",
+    "urllib3==2.8.1",
 ]
 
 [tool.uv]
